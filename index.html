@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="클로드 코워크(Claude Cowork)를 활용해 매일 아침 AI 트렌드 뉴스 요약을 카카오톡으로 자동으로 받아보는 AI 에이전트 구축 튜토리얼. 초보자도 따라할 수 있는 단계별 가이드." />
+<meta property="og:title" content="클로드 코워크 마스터 가이드 · 우주보스" />
+<meta property="og:description" content="코딩 없이 나만의 AI 에이전트를 구축하는 7단계 튜토리얼" />
+<title>클로드 코워크 마스터 가이드 · 우주보스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f3ec;
+    --bg-soft: #efe9df;
+    --paper: #fdfbf6;
+    --ink: #1a1613;
+    --ink-soft: #4a433b;
+    --ink-mute: #8a8075;
+    --gold: #caaa44;
+    --gold-deep: #a68a2e;
+    --gold-soft: #e8d89b;
+    --line: #d9cfbf;
+    --line-soft: #e8dfd0;
+    --ok: #3a7d3a;
+
+    /* 영문·국문 모두 단정한 고딕체로 통일. --serif 변수명은 기존 호환을 위해 유지 */
+    --serif: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    --sans: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'JetBrains Mono', 'D2Coding', monospace;
+
+    --radius: 4px;
+    --radius-lg: 10px;
+    --shadow-sm: 0 1px 2px rgba(26,22,19,.04);
+    --shadow-md: 0 6px 24px -8px rgba(26,22,19,.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 40px; }
+  body {
+    font-family: var(--sans);
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+  }
+
+  /* 종이 텍스처 배경 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(202,170,68,.04) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(202,170,68,.03) 0%, transparent 40%);
+    z-index: 0;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* ========== 레이아웃 ========== */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    max-width: 1320px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ========== 사이드바 ========== */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 48px 32px;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  .sidebar-brand {
+    margin-bottom: 40px;
+  }
+  .brand-logo {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+    font-style: italic;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .brand-logo span { color: var(--gold-deep); }
+  .brand-sub {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 500;
+  }
+  .nav-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-list { list-style: none; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--ink-soft);
+    transition: all .2s ease;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    padding-left: 12px;
+    margin-left: -12px;
+    position: relative;
+  }
+  .nav-item:hover { color: var(--ink); }
+  .nav-item.active {
+    color: var(--gold-deep);
+    border-left-color: var(--gold);
+    font-weight: 500;
+  }
+  .nav-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-mute);
+    min-width: 20px;
+  }
+  .nav-item.active .nav-num { color: var(--gold-deep); }
+
+  .sidebar-foot {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--ink-mute);
+    line-height: 1.6;
+  }
+  .sidebar-foot a {
+    color: var(--gold-deep);
+    text-decoration: underline;
+    text-decoration-color: var(--gold-soft);
+    text-underline-offset: 3px;
+  }
+
+  /* ========== 메인 ========== */
+  .main {
+    padding: 80px 72px 120px;
+    max-width: 860px;
+  }
+
+  /* ========== 선물 배너 ========== */
+  .gift-banner {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: linear-gradient(135deg, #141110 0%, #25201a 100%);
+    color: #fff;
+    padding: 18px 26px;
+    border-radius: 14px;
+    margin-bottom: 40px;
+    border: 1px solid rgba(202,170,68,.18);
+    box-shadow: 0 8px 24px -12px rgba(26,22,19,.35);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .gift-banner:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 32px -12px rgba(26,22,19,.45);
+    border-color: rgba(202,170,68,.35);
+  }
+  .gift-icon {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-deep) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1a1613;
+    font-weight: 700;
+    font-size: 19px;
+    flex-shrink: 0;
+    letter-spacing: 0;
+  }
+  .gift-text { flex: 1; min-width: 0; line-height: 1.3; }
+  .gift-label {
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    margin-bottom: 3px;
+  }
+  .gift-title {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .gift-arrow {
+    color: var(--gold);
+    font-size: 22px;
+    flex-shrink: 0;
+    transition: transform .2s ease;
+  }
+  .gift-banner:hover .gift-arrow { transform: translateX(3px); }
+
+  /* ========== 히어로 ========== */
+  .hero {
+    margin-bottom: 96px;
+    padding-bottom: 48px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    font-weight: 600;
+    margin-bottom: 24px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 24px;
+    height: 1px;
+    background: var(--gold);
+  }
+  .hero-title {
+    font-family: var(--serif);
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--gold-deep);
+    font-weight: 400;
+  }
+  .hero-title-ko {
+    font-family: var(--sans);
+    font-size: clamp(20px, 2.5vw, 28px);
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 16px;
+    margin-bottom: 32px;
+    letter-spacing: -0.02em;
+  }
+  .hero-desc {
+    font-size: 17px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    max-width: 640px;
+    margin-bottom: 40px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    padding-top: 24px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .meta-item { font-size: 13px; }
+  .meta-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .meta-value { color: var(--ink); font-weight: 500; }
+
+  .author-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .author-dot {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-deep) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--paper);
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .author-info { line-height: 1.3; }
+  .author-name { font-weight: 500; font-size: 14px; }
+  .author-handle { font-size: 12px; color: var(--ink-mute); }
+
+  /* ========== 섹션 ========== */
+  .section {
+    margin-bottom: 80px;
+    scroll-margin-top: 40px;
+  }
+  .section-header {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--gold-deep);
+    letter-spacing: 0.15em;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .section-title {
+    font-family: var(--serif);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .section-title-ko {
+    font-family: var(--sans);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    letter-spacing: -0.01em;
+  }
+  .section p {
+    font-size: 16px;
+    color: var(--ink-soft);
+    margin-bottom: 20px;
+    line-height: 1.85;
+  }
+  .section strong { color: var(--ink); font-weight: 600; }
+
+  /* ========== 체크리스트 ========== */
+  .checklist {
+    list-style: none;
+    margin: 32px 0;
+    padding: 28px 32px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+  .checklist-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+    font-size: 15px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: color .15s;
+  }
+  .checklist li:hover { color: var(--ink); }
+  .check-box {
+    flex-shrink: 0;
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--line);
+    border-radius: 3px;
+    margin-top: 4px;
+    position: relative;
+    transition: all .2s;
+    background: var(--paper);
+  }
+  .checklist li.checked .check-box {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+  .checklist li.checked .check-box::after {
+    content: '';
+    position: absolute;
+    left: 4px; top: 1px;
+    width: 5px; height: 9px;
+    border-right: 2px solid var(--paper);
+    border-bottom: 2px solid var(--paper);
+    transform: rotate(45deg);
+  }
+  .checklist li.checked {
+    color: var(--ink-mute);
+    text-decoration: line-through;
+    text-decoration-color: var(--line);
+  }
+
+  /* ========== 스텝 ========== */
+  .step {
+    margin: 28px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  }
+  .step-num {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold-deep);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .step-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+  .step p { font-size: 15px; margin-bottom: 0; }
+
+  /* ========== 코드/프롬프트 박스 ========== */
+  .prompt-box {
+    position: relative;
+    margin: 24px 0;
+    background: #1a1613;
+    color: #f0ead6;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .prompt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: rgba(255,255,255,.04);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .prompt-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold-soft);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid rgba(232,216,155,.3);
+    color: var(--gold-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all .2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .copy-btn:hover {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink);
+  }
+  .copy-btn.copied {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #fff;
+  }
+  .prompt-body {
+    padding: 20px 22px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* 인라인 코드 */
+  code.inline {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: var(--bg-soft);
+    color: var(--gold-deep);
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid var(--line-soft);
+    white-space: nowrap;
+  }
+
+  /* ========== 정보 박스 ========== */
+  .callout {
+    margin: 28px 0;
+    padding: 20px 24px;
+    background: linear-gradient(to right, rgba(202,170,68,.08), rgba(202,170,68,.02));
+    border-left: 3px solid var(--gold);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .callout-title {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .callout-title::before {
+    content: '◆';
+    font-size: 8px;
+  }
+  .callout p {
+    font-size: 14.5px;
+    margin-bottom: 0;
+    color: var(--ink);
+    line-height: 1.75;
+  }
+  .callout.warn {
+    background: linear-gradient(to right, rgba(180,60,40,.06), rgba(180,60,40,.01));
+    border-left-color: #b43c28;
+  }
+  .callout.warn .callout-title { color: #b43c28; }
+
+  /* ========== 비유 박스 ========== */
+  .analogy {
+    margin: 28px 0;
+    padding: 24px 28px;
+    background: var(--bg-soft);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-lg);
+    position: relative;
+  }
+  .analogy-icon {
+    position: absolute;
+    top: -14px; left: 24px;
+    background: var(--bg);
+    padding: 0 10px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 12px;
+    color: var(--gold-deep);
+    letter-spacing: 0.1em;
+  }
+  .analogy p {
+    font-size: 15px;
+    color: var(--ink-soft);
+    margin-bottom: 0;
+    line-height: 1.8;
+  }
+  .analogy strong { color: var(--gold-deep); font-weight: 600; }
+
+  /* ========== 테이블 ========== */
+  .table-wrap {
+    margin: 28px 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--paper);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    padding: 14px 20px;
+    text-align: left;
+    font-size: 14px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  th {
+    background: var(--bg-soft);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+  td code.inline { font-size: 12.5px; }
+
+  /* ========== 푸터 ========== */
+  .footer {
+    margin-top: 120px;
+    padding-top: 48px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  .footer-left {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-mute);
+    line-height: 1.6;
+  }
+  .footer-right {
+    font-size: 12px;
+    color: var(--ink-mute);
+    text-align: right;
+  }
+
+  /* ========== 토스트 ========== */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    opacity: 0;
+    transition: all .35s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  .toast::before {
+    content: '✓';
+    color: var(--gold-soft);
+    font-weight: 700;
+  }
+
+  /* 프로그레스 바 */
+  .progress-wrap {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    height: 2px;
+    background: transparent;
+    z-index: 50;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(to right, var(--gold-soft), var(--gold), var(--gold-deep));
+    width: 0%;
+    transition: width .1s linear;
+  }
+
+  /* 모바일 사이드바 토글 */
+  .menu-toggle {
+    display: none;
+    position: fixed;
+    top: 16px; right: 16px;
+    z-index: 60;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+  }
+
+  /* ========== 모바일 ========== */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: 280px;
+      height: 100vh;
+      transform: translateX(-100%);
+      transition: transform .3s ease;
+      z-index: 55;
+      box-shadow: var(--shadow-md);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { padding: 72px 24px 80px; }
+    .menu-toggle { display: flex; align-items: center; justify-content: center; }
+    .hero-title { font-size: 44px; }
+    .section-title { font-size: 28px; }
+    table { font-size: 13px; }
+    th, td { padding: 10px 14px; }
+  }
+
+  /* 애니메이션 */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .section { animation: fadeIn .5s ease-out both; }
+
+  /* 세부 장식 */
+  .ornament {
+    text-align: center;
+    margin: 48px 0;
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: 1em;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+<button class="menu-toggle" id="menuToggle" aria-label="메뉴">☰</button>
+<div class="toast" id="toast">복사되었습니다</div>
+
+<div class="layout">
+  <!-- 사이드바 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">Cow<em>ork</em><br/>Master<span>.</span></div>
+      <div class="brand-sub">우주보스 가이드</div>
+    </div>
+
+    <div class="nav-label">목차 / Contents</div>
+    <ul class="nav-list">
+      <li class="nav-item" data-target="intro"><span class="nav-num">01</span><span>코워크란 무엇인가</span></li>
+      <li class="nav-item" data-target="prep"><span class="nav-num">02</span><span>사전 준비</span></li>
+      <li class="nav-item" data-target="folder"><span class="nav-num">03</span><span>작업 공간 설정</span></li>
+      <li class="nav-item" data-target="chrome"><span class="nav-num">04</span><span>크롬 확장 설치</span></li>
+      <li class="nav-item" data-target="mcp"><span class="nav-num">05</span><span>MCP 연결</span></li>
+      <li class="nav-item" data-target="workflow"><span class="nav-num">06</span><span>워크플로우 실행</span></li>
+      <li class="nav-item" data-target="plugin"><span class="nav-num">07</span><span>플러그인 패키징</span></li>
+      <li class="nav-item" data-target="schedule"><span class="nav-num">08</span><span>매일 자동 실행</span></li>
+      <li class="nav-item" data-target="dispatch"><span class="nav-num">09</span><span>모바일 원격 제어</span></li>
+      <li class="nav-item" data-target="outro"><span class="nav-num">10</span><span>시스템 설계자로</span></li>
+    </ul>
+
+    <div class="sidebar-foot">
+      © 2026 <a href="https://www.instagram.com/woojooboss_" target="_blank">@woojooboss_</a><br/>
+      AI 시대의 1인 기업가를 위한 가이드
+    </div>
+  </aside>
+
+  <!-- 메인 -->
+  <main class="main">
+    <!-- 선물 배너 -->
+    <a class="gift-banner" href="https://blog.naver.com/woojooboss/223558177937" target="_blank" rel="noopener noreferrer" aria-label="우주보스의 선물 — 10GB 분량의 무료 콘텐츠 소스팩 받기">
+      <div class="gift-icon" aria-hidden="true">G</div>
+      <div class="gift-text">
+        <div class="gift-label">우주보스의 선물</div>
+        <div class="gift-title">10GB 분량의 무료 콘텐츠 소스팩 받기</div>
+      </div>
+      <div class="gift-arrow" aria-hidden="true">→</div>
+    </a>
+
+    <!-- 히어로 -->
+    <header class="hero">
+      <div class="author-line">
+        <div class="author-dot">우</div>
+        <div class="author-info">
+          <div class="author-name">우주보스</div>
+          <div class="author-handle">@woojooboss_ · 2026</div>
+        </div>
+      </div>
+      <div class="hero-eyebrow">The Claude Cowork Tutorial</div>
+      <h1 class="hero-title"><em>Cowork</em>, not Answer.</h1>
+      <div class="hero-title-ko">매일 아침, AI 트렌드 뉴스가 카카오톡으로 도착하는<br/>나만의 AI 에이전트 만들기</div>
+      <p class="hero-desc">
+        클로드가 '답해주는' 도구에서 '일해주는' 도구로 진화했습니다.
+        이 가이드는 코딩을 모르는 분도 따라할 수 있도록, 클로드 코워크를 활용해
+        <strong>매일 정해진 시간에 AI 트렌드 뉴스를 수집·분석·요약하여 카카오톡으로 받아보는 시스템</strong>을
+        처음부터 끝까지 구축하는 방법을 안내합니다.
+      </p>
+
+      <div class="hero-meta">
+        <div class="meta-item">
+          <div class="meta-label">Level</div>
+          <div class="meta-value">입문 → 중급</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Duration</div>
+          <div class="meta-value">약 60~90분</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Cost</div>
+          <div class="meta-value">Claude Pro 구독</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Updated</div>
+          <div class="meta-value">2026. 04. 19</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 01. 코워크란 -->
+    <section class="section" id="intro">
+      <div class="section-header">
+        <div class="section-num">01 / INTRO</div>
+        <h2 class="section-title">What is <em style="font-style:italic;color:var(--gold-deep)">Cowork</em>?</h2>
+        <div class="section-title-ko">'답변'에서 '대행'으로, 패러다임의 전환</div>
+      </div>
+
+      <p>기존의 클로드가 여러분의 질문에 답을 주는 <strong>'답변 도구'</strong>였다면, 코워크(Cowork)는 여러분을 대신해 실제로 일을 처리하는 <strong>'에이전트 도구'</strong>입니다. 단순히 글을 써주는 수준을 넘어, 내 컴퓨터의 폴더를 직접 다루고, 웹 브라우저를 조작하며, 카카오톡·노션 같은 외부 서비스와 연결되어 실질적인 결과물을 만들어냅니다.</p>
+
+      <div class="analogy">
+        <div class="analogy-icon">METAPHOR</div>
+        <p>코워크는 단순한 챗봇이 아닙니다. 여러분의 컴퓨터 자원을 활용해 업무를 수행하는 <strong>'가상 비서의 운영체제(Virtual OS)'</strong>에 가깝습니다. "<strong>알려주는 AI</strong>"에서 "<strong>해주는 AI</strong>"로의 전환 — 바로 이 지점에서 생산성이 폭발적으로 달라집니다.</p>
+      </div>
+
+      <p>이 가이드를 끝까지 따라오시면, 매일 아침 10시에 자동으로 주요 AI 트렌드 뉴스가 수집되고, 분석 보고서(.docx)가 자동 저장되며, 핵심 요약이 여러분의 카카오톡으로 전송되는 — 완전히 자동화된 시스템이 완성됩니다.</p>
+    </section>
+
+    <!-- 02. 사전 준비 -->
+    <section class="section" id="prep">
+      <div class="section-header">
+        <div class="section-num">02 / PREPARATION</div>
+        <h2 class="section-title">사전 준비물</h2>
+        <div class="section-title-ko">출발 전 반드시 체크할 것들</div>
+      </div>
+
+      <p>코워크를 완전히 활용하려면 몇 가지 환경이 먼저 갖춰져야 합니다. 아래 항목을 하나씩 체크해주세요. (체크박스를 눌러 진행 상황을 기록할 수 있습니다)</p>
+
+      <ul class="checklist">
+        <div class="checklist-label">Pre-flight Check</div>
+        <li><div class="check-box"></div><div><strong>Claude Pro 이상 유료 플랜 구독</strong> — Free 플랜에서는 코워크 기능이 제공되지 않습니다.</div></li>
+        <li><div class="check-box"></div><div><strong>클로드 데스크톱 앱 설치</strong> — 웹 브라우저 버전에서는 코워크를 쓸 수 없습니다. 반드시 데스크톱 앱이 필요합니다.</div></li>
+        <li><div class="check-box"></div><div><strong>크롬(Chrome) 브라우저 설치</strong> — 웹 정보 수집에 사용할 <em>Claude for Chrome</em> 확장 프로그램을 올려두는 브라우저입니다.</div></li>
+        <li><div class="check-box"></div><div><strong>카카오톡 계정</strong> — 최종 결과를 받아볼 채널입니다. 'Play MCP' 연결 시 카카오 로그인이 필요합니다.</div></li>
+      </ul>
+
+      <div class="step">
+        <div class="step-num">DOWNLOAD</div>
+        <div class="step-title">클로드 데스크톱 앱 받기</div>
+        <p>클로드 웹사이트 <strong>왼쪽 하단 "앱 및 확장 프로그램 받기"</strong> 클릭 → 본인의 OS(Windows 또는 Mac) 전용 앱을 설치합니다.</p>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">2026년 4월 15일 UI 업데이트 안내</div>
+        <p>최신 업데이트 이후, 메뉴가 상단에서 <strong>왼쪽 사이드바(Chat · Cowork · Code)</strong>로 이동했습니다. 앞으로의 실습에서는 왼쪽 사이드바 상단의 <code class="inline">Cowork</code> 탭을 정확히 선택해 주세요.</p>
+      </div>
+    </section>
+
+    <!-- 03. 작업 공간 -->
+    <section class="section" id="folder">
+      <div class="section-header">
+        <div class="section-num">03 / WORKSPACE</div>
+        <h2 class="section-title">작업 공간(폴더) 설정</h2>
+        <div class="section-title-ko">AI에게 '작업할 방'을 정해주는 첫 단계</div>
+      </div>
+
+      <p>코워크의 첫 단계는 AI가 작업할 <strong>전용 공간</strong>을 지정하는 일입니다. 컴퓨터 전체를 열어주는 것이 아니라, 허락된 특정 폴더에서만 작업하도록 울타리를 치는 것이죠.</p>
+
+      <div class="step">
+        <div class="step-num">STEP 1</div>
+        <div class="step-title">바탕화면에 계층형 폴더 만들기</div>
+        <p>바탕화면(Desktop)에 <code class="inline">클로드코드</code> 폴더를 만들고, 그 안에 다시 <code class="inline">브리핑</code> 폴더를 하나 더 생성합니다. 이렇게 <strong>중첩 구조(Nested Structure)</strong>로 만들어두면, 나중에 주제별 에이전트를 추가할 때(예: <code class="inline">클로드코드/리서치</code>, <code class="inline">클로드코드/번역</code>) 훨씬 관리가 편합니다.</p>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <div class="prompt-label">Folder Structure</div>
+          <button class="copy-btn" data-copy="바탕화면 / 클로드코드 / 브리핑"><span>COPY</span></button>
+        </div>
+        <div class="prompt-body">바탕화면 (Desktop)
+└── 클로드코드
+    └── 브리핑     ← 이 폴더를 클로드에게 권한 부여
+        ├── 보고서/
+        └── 로그/</div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">STEP 2</div>
+        <div class="step-title">클로드 앱에서 폴더 권한 부여</div>
+        <p>클로드 데스크톱 앱의 <strong>Cowork 화면</strong>에서 <strong>"다른 폴더 선택"</strong>을 눌러 방금 만든 <code class="inline">브리핑</code> 폴더를 지정하고, <strong>"항상 허용"</strong>을 클릭합니다. 이제부터 클로드는 이 폴더 안에서만 파일을 읽고 쓸 수 있습니다.</p>
+      </div>
+
+      <div class="analogy">
+        <div class="analogy-icon">SECURITY</div>
+        <p>컴퓨터 전체가 하나의 <strong>큰 집</strong>이라면, 작업 폴더는 그 안의 <strong>특정 '방'</strong>과 같습니다. 클로드에게는 여러분이 허락한 그 방만 열 수 있는 열쇠를 주는 것이므로, 허가하지 않은 다른 데이터(가족사진, 개인 문서 등)에 접근할 걱정 없이 안심하고 사용할 수 있습니다.</p>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">네이밍 팁</div>
+        <p>폴더 이름은 <strong>클로드와의 약속</strong>입니다. <code class="inline">클로드코드/브리핑</code>처럼 직관적이고 기억하기 쉬운 이름을 쓰세요. 나중에 프롬프트에서 "<strong>브리핑 폴더에 저장해줘</strong>"라고 이름으로 바로 지시할 수 있습니다.</p>
+      </div>
+    </section>
+
+    <!-- 04. 크롬 확장 -->
+    <section class="section" id="chrome">
+      <div class="section-header">
+        <div class="section-num">04 / BROWSER</div>
+        <h2 class="section-title">클로드 크롬 확장 프로그램 설치</h2>
+        <div class="section-title-ko">Claude for Chrome — AI가 웹페이지를 직접 '보고' 다루도록</div>
+      </div>
+
+      <p>AI 트렌드 뉴스처럼 매일 달라지는 웹 데이터를 수집하려면, 클로드가 직접 브라우저를 열고 페이지를 읽을 수 있어야 합니다. 이를 가능하게 해주는 것이 <strong>크롬 확장 프로그램 『Claude for Chrome』</strong>입니다. 설치해두면, 프롬프트 한 줄로 클로드가 여러분 대신 크롬을 열고 필요한 정보를 스스로 찾아옵니다.</p>
+
+      <div class="step">
+        <div class="step-num">STEP 1</div>
+        <div class="step-title">크롬 웹스토어에서 확장 프로그램 설치</div>
+        <p>Chrome 브라우저에서 <strong>크롬 웹스토어</strong>에 접속 → 검색창에 <code class="inline">Claude for Chrome</code>을 입력합니다. 결과 목록에서 <strong>제작자가 『Anthropic』</strong>으로 표시된 공식 확장을 선택한 뒤, <strong>"Chrome에 추가"</strong> 버튼을 눌러 설치합니다.</p>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">왜 제작자 확인이 필요한가요?</div>
+        <p>크롬 웹스토어에는 비슷한 이름의 타사 확장이 함께 뜰 수 있습니다. <strong>반드시 제작자 이름이 『Anthropic』인 것</strong>만 설치해야 보안·호환성 문제 없이 사용할 수 있습니다.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">STEP 2</div>
+        <div class="step-title">클로드 앱에서 브라우저 제어 권한 켜기</div>
+        <p>클로드 데스크톱 앱 왼쪽 사이드바에서 <strong>프로필 → Settings(설정) → "Browser Use"</strong> 항목을 찾아 토글을 <strong>ON</strong>으로 전환합니다. 이 단계는 "방금 설치한 확장을 통해 내 크롬을 조작해도 좋다"고 클로드에 허락해주는 과정입니다.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">STEP 3</div>
+        <div class="step-title">연결 상태 최종 확인</div>
+        <p>설정이 끝나면 클로드 앱 왼쪽 사이드바에 <strong>『Claude for Chrome』</strong> 메뉴가 새로 나타납니다. <strong>이 메뉴가 보여야 브라우저 제어 준비가 완료된 것</strong>이며, 이후 프롬프트에서 클로드가 여러분의 크롬을 직접 열고 페이지를 돌아다닐 수 있게 됩니다.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">메뉴가 보이지 않는다면?</div>
+        <p>다음 순서로 확인해주세요 — ① 크롬 확장이 설치·활성화 상태인지(<code class="inline">chrome://extensions</code>에서 확인), ② 클로드 앱의 <em>Browser Use</em> 토글이 ON인지, ③ 클로드 데스크톱 앱을 완전히 종료했다가 다시 실행했는지. 그래도 안 되면 <strong>OS 재시작</strong>으로 대부분 해결됩니다.</p>
+      </div>
+    </section>
+
+    <!-- 05. MCP -->
+    <section class="section" id="mcp">
+      <div class="section-header">
+        <div class="section-num">05 / CONNECTOR</div>
+        <h2 class="section-title">MCP로 외부 서비스 연결</h2>
+        <div class="section-title-ko">Model Context Protocol — AI 시대의 'USB-C'</div>
+      </div>
+
+      <p>MCP(Model Context Protocol)는 클로드와 외부 서비스(카카오톡, 구글 캘린더, 노션 등)를 하나로 이어주는 <strong>통일된 연결 규격</strong>입니다.</p>
+
+      <div class="analogy">
+        <div class="analogy-icon">ANALOGY</div>
+        <p>과거 휴대폰 충전기가 제조사마다 전부 달라 불편했던 시절, <strong>USB-C 타입</strong>이 등장하면서 모든 기기를 하나의 케이블로 충전할 수 있게 되었죠. <strong>MCP는 AI 시대의 USB-C</strong>입니다. 클로드와 다양한 서비스를 표준화된 방식으로 연결하는 규격입니다.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">STEP 1</div>
+        <div class="step-title">Play MCP 홈페이지에서 도구 추가</div>
+        <p><strong>"카카오 Play MCP"</strong>를 검색해 홈페이지에 접속 → <strong>카카오 로그인</strong> → 도구함에서 아래 MCP를 찾아 추가합니다.</p>
+      </div>
+
+      <ul class="checklist">
+        <div class="checklist-label">Play MCP 도구함에 추가할 것</div>
+        <li><div class="check-box"></div><div><strong>카카오톡 "나에게 보내기"</strong> — 요약된 내용을 내 카카오톡으로 전송</div></li>
+      </ul>
+
+      <div class="callout">
+        <div class="callout-title">웹 데이터 수집은 어떻게 하나요?</div>
+        <p>뉴스·자료 수집은 별도 검색 MCP 없이 <strong>04장에서 설치한 『Claude for Chrome』 확장</strong>만으로 충분합니다. 클로드가 크롬을 직접 열어 구글·네이버·뉴스 사이트 등을 스스로 돌아다니며 필요한 정보를 수집합니다.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">STEP 2</div>
+        <div class="step-title">클로드 앱과 Play MCP 연동</div>
+        <p>클로드 앱에서 <strong>Customize → Connectors → "+" 버튼 클릭 → "커넥터 둘러보기(Browse Connectors)"</strong> → <code class="inline">Play MCP</code> 검색 → <strong>"동의 및 계속하기"</strong> 클릭 → 연결 완료.</p>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">연결이 잘 되었는지 확인하려면</div>
+        <p>클로드 앱 대화창 하단의 도구 메뉴에서 <code class="inline">카카오톡 나에게 보내기</code> 아이콘이 보이면 연결이 정상적으로 완료된 것입니다.</p>
+      </div>
+    </section>
+
+    <!-- 06. 워크플로우 -->
+    <section class="section" id="workflow">
+      <div class="section-header">
+        <div class="section-num">06 / WORKFLOW</div>
+        <h2 class="section-title">통합 워크플로우 실행</h2>
+        <div class="section-title-ko">수집 → 분석 → 저장 → 전송, 한 번의 명령으로</div>
+      </div>
+
+      <p>이제 지금까지 연결한 도구들을 조합해 <strong>하나의 연속된 업무 시스템</strong>을 돌려봅니다. 목표는 간단합니다 — <strong>오늘의 AI 트렌드 뉴스를 수집하고, 보고서 파일로 저장한 뒤, 요약을 카카오톡으로 받아보는 것</strong>.</p>
+
+      <h3 style="font-family:var(--serif);font-size:20px;margin:32px 0 12px;font-weight:600;">시나리오: AI 트렌드 뉴스 브리핑 자동화</h3>
+
+      <div class="step">
+        <div class="step-num">FLOW 1 · 수집</div>
+        <div class="step-title">Claude for Chrome 확장으로 웹 수집</div>
+        <p>클로드가 크롬을 직접 열어 <strong>주요 AI 모델·서비스·논문·업계 동향</strong>과 핵심 뉴스를 실시간으로 수집합니다.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">FLOW 2 · 생성</div>
+        <div class="step-title">Docx Skill로 보고서 파일 만들기</div>
+        <p>수집된 데이터를 분석해 <strong>워드 문서(.docx)</strong>로 정리하고, <strong>03장에서 권한을 부여한</strong> <code class="inline">브리핑</code> 폴더에 저장합니다.</p>
+      </div>
+
+      <div class="step">
+        <div class="step-num">FLOW 3 · 전송</div>
+        <div class="step-title">카카오톡 나에게 보내기 MCP</div>
+        <p>핵심 내용을 3~5줄로 요약해 카카오톡 메시지로 전송합니다.</p>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <div class="prompt-label">Prompt · 한 번에 복사해서 사용</div>
+          <button class="copy-btn" data-copy="Claude for Chrome 확장을 활용해 오늘 공개된 국내외 AI 트렌드 뉴스(신규 모델·서비스 출시, 주요 논문·연구, 빅테크 동향, 국내 AI 업계 이슈)를 조사해줘.&#10;&#10;수집한 내용을 바탕으로 분석 보고서를 작성하고, Docx Skill을 활용해 워드 파일(.docx)로 만들어 '클로드코드/브리핑' 폴더에 'AI트렌드브리핑_YYYYMMDD.docx' 형식으로 저장해줘.&#10;&#10;마지막으로 보고서의 핵심 내용을 3~5줄로 요약해서 카카오톡 '나에게 보내기' MCP로 전송해줘."><span>COPY</span></button>
+        </div>
+        <div class="prompt-body">Claude for Chrome 확장을 활용해 오늘 공개된 국내외 AI 트렌드 뉴스
+(신규 모델·서비스 출시, 주요 논문·연구, 빅테크 동향, 국내 AI 업계 이슈)를 조사해줘.
+
+수집한 내용을 바탕으로 분석 보고서를 작성하고,
+Docx Skill을 활용해 워드 파일(.docx)로 만들어
+'클로드코드/브리핑' 폴더에 'AI트렌드브리핑_YYYYMMDD.docx' 형식으로 저장해줘.
+
+마지막으로 보고서의 핵심 내용을 3~5줄로 요약해서
+카카오톡 '나에게 보내기' MCP로 전송해줘.</div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">카카오톡 200자 제한 안내</div>
+        <p>전송 단계에서 <strong>"200자 제한"</strong>이라는 안내가 뜰 수 있으나, 실제로는 이를 초과하는 긴 메시지도 정상적으로 전송되는 경우가 많습니다. 안심하고 요약본을 요청하세요.</p>
+      </div>
+    </section>
+
+    <!-- 07. 플러그인 -->
+    <section class="section" id="plugin">
+      <div class="section-header">
+        <div class="section-num">07 / PLUGIN</div>
+        <h2 class="section-title">플러그인으로 패키징</h2>
+        <div class="section-title-ko">매번 명령하지 않아도 되게, 하나의 명령어로</div>
+      </div>
+
+      <p>매일 같은 프롬프트를 입력하는 건 비효율적입니다. 앞서 만든 워크플로우를 <strong>하나의 플러그인(Plugin)</strong>으로 묶어두면, 짧은 명령어 한 줄로 전체 프로세스를 실행할 수 있습니다.</p>
+
+      <div class="analogy">
+        <div class="analogy-icon">METAPHOR</div>
+        <p>플러그인은 <strong>'신입사원 온보딩 키트'</strong>와 같습니다. 업무에 필요한 <strong>노트북(Skill)</strong>, <strong>사원증(Connector)</strong>, <strong>업무 매뉴얼(프롬프트)</strong>을 하나의 패키지로 포장하는 것이죠. 한 번 만들어두면, 새로운 신입이 와도 그 키트 하나만 건네면 됩니다.</p>
+      </div>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <div class="prompt-label">Prompt · 플러그인 생성 요청</div>
+          <button class="copy-btn" data-copy="방금 실행한 'AI 트렌드 뉴스 브리핑 워크플로우'를 하나의 플러그인으로 패키징해줘.&#10;&#10;플러그인 이름: generate_report&#10;설명: AI 트렌드 뉴스 수집 → 워드 보고서 생성 → 카카오톡 요약 전송&#10;포함할 도구: Claude for Chrome 확장, Docx Skill, 카카오톡 나에게 보내기 MCP&#10;&#10;실행 명령어는 '/generate_report' 한 줄로 전체 과정이 순차적으로 자동 수행되도록 구성해줘."><span>COPY</span></button>
+        </div>
+        <div class="prompt-body">방금 실행한 'AI 트렌드 뉴스 브리핑 워크플로우'를 하나의 플러그인으로 패키징해줘.
+
+플러그인 이름: generate_report
+설명: AI 트렌드 뉴스 수집 → 워드 보고서 생성 → 카카오톡 요약 전송
+포함할 도구: Claude for Chrome 확장,
+          Docx Skill, 카카오톡 나에게 보내기 MCP
+
+실행 명령어는 '/generate_report' 한 줄로
+전체 과정이 순차적으로 자동 수행되도록 구성해줘.</div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">공유 & 협업</div>
+        <p>생성된 플러그인 파일은 지인에게 공유할 수 있습니다. 단, <strong>공유받은 사람도 동일한 MCP(Play MCP 등)가 연결되어 있어야</strong> 정상 작동합니다. 수강생·팀원에게 같은 프로세스를 전파할 때 특히 유용합니다.</p>
+      </div>
+    </section>
+
+    <!-- 08. 스케줄 -->
+    <section class="section" id="schedule">
+      <div class="section-header">
+        <div class="section-num">08 / SCHEDULE</div>
+        <h2 class="section-title">매일 아침 자동 실행</h2>
+        <div class="section-title-ko">예약 설정 — 오전 10시, 자동으로 카톡이 도착합니다</div>
+      </div>
+
+      <p>앞서 만든 플러그인을 <strong>특정 시간에 자동으로 실행되도록 예약</strong>합니다. 한 번만 설정해두면, 매일 아침 업무 시작 시간에 맞춰 AI 트렌드 뉴스 브리핑이 여러분의 카카오톡으로 도착합니다.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>항목</th><th>설정 내용</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>작업 이름</strong></td><td>AI 트렌드 뉴스 분석 및 보고서 전송 시스템</td></tr>
+            <tr><td><strong>설명</strong></td><td>매일 아침 AI 트렌드 수집 · 보고서 생성 · 카톡 알림</td></tr>
+            <tr><td><strong>실행 프롬프트</strong></td><td><code class="inline">/generate_report</code></td></tr>
+            <tr><td><strong>빈도</strong></td><td>매일 오전 10:00 (업무 패턴에 맞춰 조정)</td></tr>
+            <tr><td><strong>모델</strong></td><td>Claude Sonnet 4 (속도 · 안정성 균형)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">반드시 지켜야 할 조건</div>
+        <p><strong>예약된 시간에 컴퓨터와 클로드 데스크톱 앱이 반드시 켜져 있어야 합니다.</strong> 플러그인은 여러분의 PC에서 실행되기 때문이죠. 따라서 <strong>본인이 실제로 PC 앞에 앉는 시간</strong>(보통 출근 직후)에 맞춰 예약 시간을 설정하는 것이 가장 현실적입니다.</p>
+      </div>
+    </section>
+
+    <!-- 09. 디스패치 -->
+    <section class="section" id="dispatch">
+      <div class="section-header">
+        <div class="section-num">09 / DISPATCH</div>
+        <h2 class="section-title">모바일 원격 제어</h2>
+        <div class="section-title-ko">외부에서 스마트폰으로 사무실 PC 제어하기</div>
+      </div>
+
+      <p>디스패치(Dispatch)는 외부에 나가 있을 때 <strong>스마트폰으로 사무실 PC의 클로드를 원격 제어</strong>하는 기능입니다. 갑자기 고객사에서 자료 요청이 왔을 때, 카페에 있어도 책상 위 PC에 접속해 작업을 지시할 수 있죠.</p>
+
+      <div class="analogy">
+        <div class="analogy-icon">METAPHOR</div>
+        <p>모바일 클로드 앱이 <strong>PC용 클로드를 조정하는 '리모컨'</strong> 역할을 합니다. TV 리모컨으로 채널을 바꾸듯, 스마트폰에서 명령을 보내면 PC의 클로드가 실제 작업을 수행합니다.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">2026년 4월 15일 기준 주의사항</div>
+        <p>최근 대규모 업데이트로 인해 <strong>명령 전달이 일시적으로 불안정</strong>할 수 있습니다. 기능이 안정화된 뒤 본격적인 활용을 권장드립니다. 가이드 업데이트를 주기적으로 확인해주세요.</p>
+      </div>
+    </section>
+
+    <!-- 10. 결론 -->
+    <section class="section" id="outro">
+      <div class="section-header">
+        <div class="section-num">10 / OUTRO</div>
+        <h2 class="section-title">From <em style="font-style:italic;color:var(--gold-deep)">User</em> to <em style="font-style:italic;color:var(--gold-deep)">Architect</em></h2>
+        <div class="section-title-ko">AI 시스템 설계자로 거듭나기</div>
+      </div>
+
+      <p>클로드 코워크의 진정한 가치는 <strong>단일 작업의 효율화</strong>가 아닙니다. <strong>'수집 → 분석 → 산출물 생성 → 전달'로 이어지는 전체 시스템의 설계</strong> — 바로 여기에 있습니다.</p>
+
+      <p>오늘 구축한 AI 트렌드 뉴스 브리핑 시스템은 하나의 템플릿일 뿐입니다. 동일한 논리를 적용하면, 여러분만의 워크플로우를 무한히 확장할 수 있습니다.</p>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <div class="prompt-label">응용 아이디어</div>
+          <button class="copy-btn" data-copy="· 국내외 증시·경제 지표 브리핑 → 카카오톡 전송&#10;· 경쟁사 뉴스 모니터링 → 슬랙으로 전송&#10;· 고객 리뷰 수집 → 노션 데이터베이스에 정리&#10;· 유튜브 트렌드 분석 → 카드뉴스 초안 생성&#10;· 아침 일정 브리핑 → 이메일로 발송"><span>COPY</span></button>
+        </div>
+        <div class="prompt-body">· 국내외 증시·경제 지표 브리핑 → 카카오톡 전송
+· 경쟁사 뉴스 모니터링 → 슬랙으로 전송
+· 고객 리뷰 수집 → 노션 데이터베이스에 정리
+· 유튜브 트렌드 분석 → 카드뉴스 초안 생성
+· 아침 일정 브리핑 → 이메일로 발송</div>
+      </div>
+
+      <div class="ornament">◆ ◆ ◆</div>
+
+      <p style="font-size:18px;text-align:center;font-family:var(--serif);font-style:italic;color:var(--ink);line-height:1.7;">
+        이제 여러분은 단순한 도구 사용자를 넘어,<br/>
+        <strong style="color:var(--gold-deep);font-style:normal;">코딩 없이도 고도화된 AI 에이전트를 구축하는 시스템 설계자</strong>입니다.<br/>
+        업무의 주도권은 이제 여러분의 손에 있습니다.
+      </p>
+    </section>
+
+    <!-- 푸터 -->
+    <footer class="footer">
+      <div class="footer-left">
+        Cowork Master Guide<br/>
+        Built with <span style="color:var(--gold-deep)">♥</span> by @woojooboss_
+      </div>
+      <div class="footer-right">
+        © 2026 우주보스 · All rights reserved<br/>
+        Last updated: 2026. 04. 19
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+  // 복사 버튼
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const text = btn.getAttribute('data-copy');
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      btn.classList.add('copied');
+      btn.querySelector('span').textContent = 'COPIED';
+      showToast();
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.querySelector('span').textContent = 'COPY';
+      }, 1800);
+    });
+  });
+
+  // 토스트
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast() {
+    clearTimeout(toastTimer);
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  // 체크리스트
+  document.querySelectorAll('.checklist li').forEach(li => {
+    li.addEventListener('click', () => li.classList.toggle('checked'));
+  });
+
+  // 사이드바 네비게이션
+  const navItems = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('.section, .hero');
+
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const target = item.getAttribute('data-target');
+      const el = document.getElementById(target);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // 모바일에서 메뉴 닫기
+      if (window.innerWidth <= 900) sidebar.classList.remove('open');
+    });
+  });
+
+  // 스크롤 위치에 따라 사이드바 하이라이트
+  const progressBar = document.getElementById('progress');
+  function updateOnScroll() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.body.scrollHeight - window.innerHeight;
+    const progress = Math.min((scrollTop / docHeight) * 100, 100);
+    progressBar.style.width = progress + '%';
+
+    let current = '';
+    sections.forEach(sec => {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= 120 && rect.bottom >= 120) current = sec.id;
+    });
+    navItems.forEach(item => {
+      item.classList.toggle('active', item.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', updateOnScroll);
+  updateOnScroll();
+
+  // 모바일 메뉴
+  const sidebar = document.getElementById('sidebar');
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+  });
+</script>
+</body>
+</html>
